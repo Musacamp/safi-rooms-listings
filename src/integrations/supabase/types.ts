@@ -151,6 +151,76 @@ export type Database = {
         }
         Relationships: []
       }
+      product_sellers: {
+        Row: {
+          product_id: string
+          seller_name: string | null
+          seller_phone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          product_id: string
+          seller_name?: string | null
+          seller_phone?: string | null
+        }
+        Update: {
+          product_id?: string
+          seller_name?: string | null
+          seller_phone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_sellers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          category: string
+          condition: string
+          created_at: string
+          description: string
+          id: string
+          is_available: boolean
+          location: string
+          name: string
+          photos: string[]
+          price_ugx: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          condition: string
+          created_at?: string
+          description?: string
+          id?: string
+          is_available?: boolean
+          location?: string
+          name: string
+          photos?: string[]
+          price_ugx: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          condition?: string
+          created_at?: string
+          description?: string
+          id?: string
+          is_available?: boolean
+          location?: string
+          name?: string
+          photos?: string[]
+          price_ugx?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       revenue_audit: {
         Row: {
           action: string

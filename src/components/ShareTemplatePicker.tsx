@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Share2, X, Check } from "lucide-react";
 import { SHARE_TEMPLATES, type ShareTemplateKey } from "@/lib/share-templates";
+import { PRODUCT_CONTACT } from "@/lib/products";
 
 /**
  * Bottom sheet that previews the five share templates and shares the chosen
@@ -53,12 +54,15 @@ export function ShareTemplatePicker({
   }, [open]);
 
   const share = async () => {
+    const fallbackWindow = !navigator.canShare ? window.open("about:blank", "_blank") : null;
+    if (fallbackWindow) fallbackWindow.opener = null;
     setBusy(true);
     try {
       const blob = await render(selected);
       if (!blob) throw new Error("Could not render the image");
       const file = new File([blob], `${filename}-${selected}.png`, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
+        fallbackWindow?.close();
         await navigator.share({ files: [file], ...(caption ? { text: caption } : {}), ...(title ? { title } : {}) });
         onClose();
         return;
@@ -68,10 +72,14 @@ export function ShareTemplatePicker({
       a.href = url;
       a.download = file.name;
       a.click();
+      const whatsapp = `https://wa.me/${PRODUCT_CONTACT}?text=${encodeURIComponent(caption ?? title ?? "SafiRooms")}`;
+      if (fallbackWindow) fallbackWindow.location.href = whatsapp;
+      else window.open(whatsapp, "_blank", "noopener,noreferrer");
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       toast.success("Image saved — attach it in any app");
       onClose();
     } catch (e: unknown) {
+      fallbackWindow?.close();
       const err = e as { name?: string; message?: string };
       if (err?.name !== "AbortError") toast.error(err?.message ?? "Could not create the image");
     } finally {

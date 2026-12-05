@@ -29,6 +29,13 @@
       "when": 1794301605100,
       "tag": "0003_listing_cover_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796447677507,
+      "tag": "0004_safi_used_products",
+      "breakpoints": true
     }
   ]
 }

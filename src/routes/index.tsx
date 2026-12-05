@@ -5,7 +5,7 @@ import {
   infiniteQueryOptions,
 } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { ShieldCheck, Phone, MessageCircle, Lock, Loader2, RefreshCw } from "lucide-react";
 import { getFeaturedListings, getPublicStats, listListings } from "@/lib/listings.functions";
@@ -18,8 +18,16 @@ import { CONTACT_PHONE_DISPLAY, PRICE_BANDS, TEL_URL, WHATSAPP_URL } from "@/lib
 import markAsset from "@/assets/safirooms-mark.png.asset.json";
 import { EdgeSwipeNav } from "@/components/EdgeSwipeNav";
 import { logSearch } from "@/lib/search-log";
+import { publicProducts } from "@/lib/products.functions";
+import { filterProducts, PRODUCT_CATEGORIES } from "@/lib/products";
+import { mixedFeed } from "@/lib/mixed-feed";
+import { ProductCard } from "@/components/ProductCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const searchSchema = z.object({
+  content: z.enum(["all", "rooms", "products"]).optional(),
+  productCategory: z.enum(PRODUCT_CATEGORIES).optional(),
   type: z.string().optional(),
   q: z.string().optional(),
   loc: z.string().optional(),
@@ -35,6 +43,7 @@ const searchSchema = z.object({
 type HomeSearch = z.infer<typeof searchSchema>;
 
 const PAGE = 20;
+const productsOpts = queryOptions({ queryKey: ["public-products"], queryFn: () => publicProducts(), staleTime: 30_000, refetchInterval: 30_000 });
 
 function toFilters(s: HomeSearch) {
   const band = PRICE_BANDS.find((b) => b.key === s.band);
@@ -119,6 +128,7 @@ export const Route = createFileRoute("/")({
       await Promise.all([
         context.queryClient.ensureQueryData(featuredOpts).catch(() => undefined),
         context.queryClient.ensureQueryData(statsOpts).catch(() => undefined),
+        context.queryClient.ensureQueryData(productsOpts).catch(() => undefined),
         context.queryClient.ensureInfiniteQueryData(listingsOpts(deps)),
       ]);
     } catch (error) {
@@ -151,6 +161,10 @@ function Home() {
   // Type-only assertion: recent @tanstack/router versions lose the inferred
   // search type through createFileRoute; runtime behavior is unchanged.
   const search = Route.useSearch() as HomeSearch;
+  const navigate = Route.useNavigate();
+  const content = search.content ?? "all";
+  const [productLimit, setProductLimit] = useState(PAGE);
+  const { data: products = [], isError: productError, refetch: retryProducts } = useQuery(productsOpts);
   // Non-essential sections: a failure here renders them empty instead of
   // taking the whole page down.
   const hydrated = useHydrated();
@@ -171,15 +185,21 @@ function Home() {
     const el = sentinel.current;
     if (!el) return;
     const io = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting && infinite.hasNextPage && !infinite.isFetchingNextPage) {
-        infinite.fetchNextPage();
+      if (entries[0]?.isIntersecting) {
+        setProductLimit(limit => limit + PAGE);
+        if (content !== "products" && infinite.hasNextPage && !infinite.isFetchingNextPage) infinite.fetchNextPage();
       }
     });
     io.observe(el);
     return () => io.disconnect();
-  }, [infinite.hasNextPage, infinite.isFetchingNextPage, infinite.fetchNextPage]);
+  }, [content, productLimit, infinite.hasNextPage, infinite.isFetchingNextPage, infinite.fetchNextPage]);
 
   const rows = useMemo(() => infinite.data?.pages.flat() ?? [], [infinite.data]);
+  const band = PRICE_BANDS.find(b => b.key === search.band);
+  const productRows = filterProducts(products, search.q, content === "products" ? search.productCategory : "", search.loc, band?.min ?? search.min, band?.max ?? search.max);
+  const visibleProducts = productRows.slice(0, productLimit);
+  const entries = mixedFeed(content === "products" ? [] : rows, content === "rooms" ? [] : visibleProducts);
+  const hasMore = (content !== "products" && infinite.hasNextPage) || (content !== "rooms" && productRows.length > productLimit);
 
   return (
     <div className="min-h-screen bg-surface pb-24">
@@ -251,10 +271,12 @@ function Home() {
           </div>
         </section>
 
-        <FilterBar />
-        <RoomTypeTabs />
+        <div className="flex gap-2 overflow-x-auto px-3 pt-3 no-scrollbar">
+          {([{ key: "all", label: "All" }, { key: "rooms", label: "Rooms" }, { key: "products", label: "Used Products" }] as const).map(tab => <Button key={tab.key} variant={content === tab.key ? "default" : "outline"} className="min-h-11 shrink-0" aria-pressed={content === tab.key} onClick={() => navigate({ search: prev => ({ ...prev, content: tab.key }) })}>{tab.label}</Button>)}
+        </div>
+        {content === "products" ? <div className="space-y-2 px-3 py-3"><Input type="search" aria-label="Search used products" placeholder="Search used products…" value={search.q ?? ""} onChange={e => navigate({ search: prev => ({ ...prev, q: e.target.value || undefined }) })} /><select aria-label="Product category" className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={search.productCategory ?? ""} onChange={e => navigate({ search: prev => ({ ...prev, productCategory: e.target.value ? PRODUCT_CATEGORIES.find(c => c === e.target.value) : undefined }) })}><option value="">All categories</option>{PRODUCT_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></div> : <><FilterBar /><RoomTypeTabs /></>}
 
-        {hydrated && featured.length > 0 && !search.type && !search.q && !search.recent && (
+        {content !== "products" && hydrated && featured.length > 0 && !search.type && !search.q && !search.recent && (
           <section className="mb-3">
             <div className="mb-2 flex items-center justify-between px-4">
               <h2 className="text-sm font-semibold text-foreground">Featured</h2>
@@ -272,11 +294,12 @@ function Home() {
           <div className="mb-1.5 flex items-center justify-between">
             <h2 className="text-[13px] font-semibold text-foreground">
               {search.recent ? "Newly added · " : ""}
-              {rows.length}
-              {infinite.hasNextPage ? "+" : ""} {rows.length === 1 ? "listing" : "listings"}
+              {entries.length}
+              {hasMore ? "+" : ""} {entries.length === 1 ? "listing" : "listings"}
             </h2>
           </div>
-          {rows.length === 0 && !infinite.isFetching ? (
+          {productError && content !== "rooms" && <div role="alert" className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">Products could not load.<Button variant="outline" onClick={() => retryProducts()}>Retry products</Button></div>}
+          {entries.length === 0 && !infinite.isFetching ? (
             <div className="rounded-xl bg-card p-8 text-center ring-1 ring-border">
               <p className="text-[13px] text-muted-foreground">
                 No listings match your filters. Try clearing them.
@@ -284,13 +307,13 @@ function Home() {
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
-              {rows.map((l) => (
-                <ListingCard key={l.id} listing={l} />
+              {entries.map((entry) => (
+                entry.kind === "room" ? <ListingCard key={`room-${entry.room.id}`} listing={entry.room} /> : <ProductCard key={`product-${entry.product.id}`} product={entry.product} />
               ))}
             </div>
           )}
           <div ref={sentinel} className="h-8" />
-          {infinite.isFetchingNextPage && (
+          {content !== "products" && infinite.isFetchingNextPage && (
             <div className="grid place-items-center py-2 text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
             </div>

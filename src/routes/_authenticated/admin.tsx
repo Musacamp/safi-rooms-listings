@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, ListPlus, LogOut, Home, Sparkles, Wallet, MoreVertical, BarChart3 } from "lucide-react";
+import { LayoutDashboard, ListPlus, LogOut, Home, Sparkles, Wallet, MoreVertical, BarChart3, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/browser";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -47,7 +47,7 @@ function AdminLayout() {
             <MoreMenu />
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 px-4 pb-2">
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2 no-scrollbar [&>a]:shrink-0">
           <NavLink to="/admin" icon={<LayoutDashboard className="size-3.5" />} label="Dashboard" />
           <NavLink
             to="/admin/listings"
@@ -55,6 +55,7 @@ function AdminLayout() {
             label="Listings"
           />
           <NavLink to="/admin/new" icon={<ListPlus className="size-3.5" />} label="New" />
+          <NavLink to="/admin/products" icon={<Package className="size-3.5" />} label="Products" />
           <NavLink
             to="/admin/generator"
             icon={<Sparkles className="size-3.5" />}

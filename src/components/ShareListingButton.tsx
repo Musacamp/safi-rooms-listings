@@ -10,6 +10,7 @@ import { formatUGX } from "@/lib/format";
 import { ROOM_TYPE_LABEL, SITE_URL } from "@/lib/constants";
 import { useDailyCover } from "@/hooks/use-daily-cover";
 import { coverFirstPhotos } from "@/lib/cover-photo";
+import { brandedShareImage } from "@/lib/product-share";
 
 /** Canonical public URL of a listing, used for the QR code / caption link. */
 function listingUrl(id: string) {
@@ -38,7 +39,11 @@ export function ShareListingButton({
     (listing.description ? `${listing.description.slice(0, 300)}\n\n` : "") +
     `View on SafiRooms: ${url}`;
 
-  const render = (key: ShareTemplateKey) => renderListingShare(key, {
+  const render = (key: ShareTemplateKey) => key === "minimal" ? brandedShareImage({
+    brand: "SafiRooms", name: listing.title, price: `${formatUGX(listing.rent_ugx)} / month`,
+    details: `${ROOM_TYPE_LABEL[listing.room_type] ?? listing.room_type} · ${listing.is_available ? "Available" : "Taken"}`,
+    location: listing.location, ...(listing.photos?.[coverIndex] ? { photo: listing.photos[coverIndex] } : {}),
+  }) : renderListingShare(key, {
     ...listing, photos: coverFirstPhotos(listing.photos, coverIndex),
   }, url);
 
