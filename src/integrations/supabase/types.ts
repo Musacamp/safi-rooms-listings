@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -36,6 +37,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["event_kind"]
           listing_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -88,6 +90,7 @@ export type Database = {
           views_count: number
           whatsapp_count: number
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
           calls_count?: number
@@ -96,7 +99,7 @@ export type Database = {
           deposit_ugx?: number
           description?: string
           distance_from_town?: string | null
-          has_listing_photos?: boolean | null
+          has_listing_photos?: never
           id?: string
           is_archived?: boolean
           is_available?: boolean
@@ -125,7 +128,7 @@ export type Database = {
           deposit_ugx?: number
           description?: string
           distance_from_town?: string | null
-          has_listing_photos?: boolean | null
+          has_listing_photos?: never
           id?: string
           is_archived?: boolean
           is_available?: boolean
@@ -158,6 +161,7 @@ export type Database = {
           entry_id: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor?: string | null
@@ -191,6 +195,7 @@ export type Database = {
           transactions: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_ugx?: number
           created_at?: string
@@ -226,6 +231,7 @@ export type Database = {
           period_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_ugx?: number
           created_at?: string
@@ -252,6 +258,7 @@ export type Database = {
           room_type: string | null
           term: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -274,6 +281,7 @@ export type Database = {
           id: string
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -294,6 +302,7 @@ export type Database = {
           name: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
