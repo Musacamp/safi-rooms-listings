@@ -43,6 +43,13 @@
       "when": 1796585510031,
       "tag": "0005_scope_photo_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796589007896,
+      "tag": "0006_add_product_expected_price",
+      "breakpoints": true
     }
   ]
 }

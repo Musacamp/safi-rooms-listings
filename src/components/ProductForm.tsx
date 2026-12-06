@@ -10,7 +10,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 
-const empty: ProductInput = { name: "", category: "Other", price_ugx: 0, condition: "Good", description: "", location: "Soroti", photos: [], is_available: true, seller_name: "", seller_phone: "" };
+const empty: ProductInput = { name: "", category: "Other", price_ugx: 0, expected_price: null, condition: "Good", description: "", location: "Soroti", photos: [], is_available: true, seller_name: "", seller_phone: "" };
 export function ProductForm({ product, onSaved, onCancel }: { product?: AdminProduct; onSaved: () => void; onCancel: () => void }) {
   const [id] = useState(() => product?.id ?? crypto.randomUUID());
   const [values, setValues] = useState<ProductInput>(() => product ? { ...product, category: product.category as ProductInput['category'], condition: product.condition as ProductInput['condition'] } : { ...empty });
@@ -18,6 +18,7 @@ export function ProductForm({ product, onSaved, onCancel }: { product?: AdminPro
   const [uploading, setUploading] = useState(false); const [saving, setSaving] = useState(false);
   const uploaded = useRef<string[]>([]); const removed = useRef<string[]>([]); const saved = useRef(false); const previewUrls = useRef<string[]>([]);
   const save = useServerFn(saveProduct);
+  const expectedPriceError = values.expected_price !== null && values.expected_price <= values.price_ugx ? "Expected price must be greater than the selling price." : "";
   useEffect(() => () => {
     previewUrls.current.forEach(url => URL.revokeObjectURL(url));
     if (!saved.current && uploaded.current.length) void supabase.storage.from("product-photos").remove(uploaded.current);
@@ -49,7 +50,9 @@ export function ProductForm({ product, onSaved, onCancel }: { product?: AdminPro
     setUploading(false);
   };
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); if (uploading || saving) return; setSaving(true);
+    e.preventDefault(); if (uploading || saving) return;
+    if (expectedPriceError) { toast.error(expectedPriceError); return; }
+    setSaving(true);
     try {
       await save({ data: { id, product: values } }); saved.current = true;
       if (removed.current.length) await supabase.storage.from("product-photos").remove(removed.current);
@@ -60,7 +63,8 @@ export function ProductForm({ product, onSaved, onCancel }: { product?: AdminPro
   return <form onSubmit={submit} className="space-y-4">
     <div><Label htmlFor="product-name">Name</Label><Input id="product-name" required minLength={2} maxLength={200} value={values.name} onChange={e => set("name", e.target.value)} /></div>
     <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="product-category">Category</Label><select id="product-category" className={selectClass} value={values.category} onChange={e => set("category", e.target.value as ProductInput['category'])}>{PRODUCT_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></div><div><Label htmlFor="product-condition">Condition</Label><select id="product-condition" className={selectClass} value={values.condition} onChange={e => set("condition", e.target.value as ProductInput['condition'])}>{PRODUCT_CONDITIONS.map(c => <option key={c}>{c}</option>)}</select></div></div>
-    <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="product-price">Price (UGX)</Label><Input id="product-price" type="number" inputMode="numeric" required min={0} max={2147483647} step={1} value={values.price_ugx || ""} onChange={e => set("price_ugx", Number(e.target.value))} /></div><div><Label htmlFor="product-location">Location</Label><Input id="product-location" required maxLength={200} value={values.location} onChange={e => set("location", e.target.value)} /></div></div>
+    <div><Label htmlFor="product-expected-price">Expected price (UGX) <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="product-expected-price" type="number" inputMode="numeric" min={0} max={2147483647} step={1} value={values.expected_price ?? ""} aria-invalid={Boolean(expectedPriceError)} aria-describedby="expected-price-help" onChange={e => set("expected_price", e.target.value === "" ? null : Number(e.target.value))} />{expectedPriceError ? <p id="expected-price-help" role="alert" className="mt-1 text-sm text-destructive">{expectedPriceError}</p> : <p id="expected-price-help" className="mt-1 text-xs text-muted-foreground">The original or market price.</p>}</div>
+    <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="product-price">Selling price (UGX)</Label><Input id="product-price" type="number" inputMode="numeric" required min={0} max={2147483647} step={1} value={values.price_ugx || ""} onChange={e => set("price_ugx", Number(e.target.value))} /></div><div><Label htmlFor="product-location">Location</Label><Input id="product-location" required maxLength={200} value={values.location} onChange={e => set("location", e.target.value)} /></div></div>
     <div><Label htmlFor="product-description">Short description</Label><Textarea id="product-description" maxLength={2000} value={values.description} onChange={e => set("description", e.target.value)} /></div>
     <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="seller-name">Seller name (admin-only)</Label><Input id="seller-name" maxLength={200} value={values.seller_name} onChange={e => set("seller_name", e.target.value)} /></div><div><Label htmlFor="seller-phone">Seller phone (admin-only)</Label><Input id="seller-phone" type="tel" maxLength={60} value={values.seller_phone} onChange={e => set("seller_phone", e.target.value)} /></div></div>
     <div><Label htmlFor="product-status">Status</Label><select id="product-status" className={selectClass} value={values.is_available ? "available" : "sold"} onChange={e => set("is_available", e.target.value === "available")}><option value="available">Available</option><option value="sold">Sold</option></select></div>

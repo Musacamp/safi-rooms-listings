@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
 import { brandedShareImage, downloadImage, shareImageFile } from "@/lib/product-share";
-import { money, productCaption, type Product } from "@/lib/products";
+import { money, productCaption, productSavings, ugxMoney, type Product } from "@/lib/products";
 
 export function ProductShareButton({ product }: { product: Product }) {
   const [open, setOpen] = useState(false);
@@ -16,7 +16,14 @@ export function ProductShareButton({ product }: { product: Product }) {
     if (!open) return;
     let cancelled = false; let url = "";
     setBlob(null); setPreview(""); setError("");
-    brandedShareImage({ brand: "Safi Used Products", name: product.name, price: money(product.price_ugx), details: `${product.condition} · ${product.category}`, location: product.location, ...(product.photos[0] ? { photo: product.photos[0] } : {}) }).then(b => {
+    const savings = productSavings(product);
+    brandedShareImage({
+      brand: "Safi Used Products", name: product.name,
+      price: savings === null ? money(product.price_ugx) : ugxMoney(product.price_ugx),
+      details: `${product.condition} · ${product.category}`, location: product.location,
+      ...(product.photos[0] ? { photo: product.photos[0] } : {}),
+      ...(savings !== null && product.expected_price !== null ? { expectedPrice: ugxMoney(product.expected_price), savings } : {}),
+    }).then(b => {
       if (cancelled) return;
       url = URL.createObjectURL(b); setBlob(b); setPreview(url);
     }).catch(() => { if (!cancelled) setError("Image could not be created. Close and try again."); });

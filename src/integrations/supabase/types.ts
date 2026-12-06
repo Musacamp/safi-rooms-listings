@@ -184,6 +184,7 @@ export type Database = {
           condition: string
           created_at: string
           description: string
+          expected_price: number | null
           id: string
           is_available: boolean
           location: string
@@ -198,6 +199,7 @@ export type Database = {
           condition: string
           created_at?: string
           description?: string
+          expected_price?: number | null
           id?: string
           is_available?: boolean
           location?: string
@@ -211,6 +213,7 @@ export type Database = {
           condition?: string
           created_at?: string
           description?: string
+          expected_price?: number | null
           id?: string
           is_available?: boolean
           location?: string
