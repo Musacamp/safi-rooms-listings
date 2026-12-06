@@ -36,6 +36,13 @@
       "when": 1796447677507,
       "tag": "0004_safi_used_products",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796585510031,
+      "tag": "0005_scope_photo_read_policies",
+      "breakpoints": true
     }
   ]
 }
