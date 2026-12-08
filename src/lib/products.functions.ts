@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { productInput, type Product } from "./products";
+import { productCoverFirst, productInput, type Product } from "./products";
 
 async function assertAdmin(sb: SupabaseClient<Database>, userId: string) {
   const { data, error } = await sb.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
@@ -38,7 +38,7 @@ export const publicProducts = createServerFn({ method: "GET" }).handler(async ()
     rows.push(...(data ?? []));
     if (!data || data.length < 500) break;
   }
-  return Promise.all(rows.map(async p => ({ ...p, photos: await photoUrls(sb, p.photos) })));
+  return Promise.all(rows.map(async p => ({ ...p, photos: await photoUrls(sb, productCoverFirst(p.photos, p.cover_photo)) })));
 });
 export const adminProducts = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await assertAdmin(context.supabase, context.userId);

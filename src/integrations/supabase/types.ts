@@ -182,6 +182,7 @@ export type Database = {
         Row: {
           category: string
           condition: string
+          cover_photo: string | null
           created_at: string
           description: string
           expected_price: number | null
@@ -197,6 +198,7 @@ export type Database = {
         Insert: {
           category: string
           condition: string
+          cover_photo?: string | null
           created_at?: string
           description?: string
           expected_price?: number | null
@@ -211,6 +213,7 @@ export type Database = {
         Update: {
           category?: string
           condition?: string
+          cover_photo?: string | null
           created_at?: string
           description?: string
           expected_price?: number | null
