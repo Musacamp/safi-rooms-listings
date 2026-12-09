@@ -9,8 +9,13 @@ const validInput = {
 };
 
 describe("product original pricing", () => {
-  it("rounds the savings to a whole percentage", () => {
-    expect(productSavings(discounted)).toBe(30);
+  it("rounds the savings to the nearest whole percentage", () => {
+    expect(productSavings({ price_ugx: 7_001, expected_price: 10_000 })).toBe(30);
+  });
+
+  it("shows no savings when the original price is empty or not higher", () => {
+    expect(productSavings({ price_ugx: 7_000, expected_price: null })).toBeNull();
+    expect(productSavings({ price_ugx: 7_000, expected_price: 6_000 })).toBeNull();
   });
 
   it("uses the requested Was to Now format in WhatsApp text sharing", () => {
